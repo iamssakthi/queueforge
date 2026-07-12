@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/* Reset the Vite default #root constraint so our full-screen layouts work */
+#root {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  text-align: left;
+  border: none;
+  min-height: 100vh;
+  display: block;
+}

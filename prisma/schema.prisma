@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  projects     Project[]
+
+  @@map("users")
+}
+
+model Project {
+  id        Int      @id @default(autoincrement())
+  ownerId   Int
+  name      String
+  createdAt DateTime @default(now())
+  owner     User     @relation(fields: [ownerId], references: [id])
+  queues    Queue[]
+
+  @@map("projects")
+}
+
+model Queue {
+  id               Int            @id @default(autoincrement())
+  projectId        Int
+  name             String
+  priorityDefault  Int            @default(0)
+  concurrencyLimit Int            @default(5)
+  retryPolicy      Json?
+  isPaused         Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  jobs             Job[]
+  project          Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scheduledJobs    ScheduledJob[]
+
+  @@map("queues")
+}
+
+model Job {
+  id          Int            @id @default(autoincrement())
+  queueId     Int
+  type        String
+  payload     Json?
+  status      String         @default("QUEUED")
+  priority    Int            @default(0)
+  attempts    Int            @default(0)
+  maxAttempts Int            @default(3)
+  runAt       DateTime       @default(now())
+  claimedBy   Int?
+  claimedAt   DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deadLetter  DeadLetterJob?
+  executions  JobExecution[]
+  worker      Worker?        @relation(fields: [claimedBy], references: [id])
+  queue       Queue          @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@index([queueId, status, runAt], map: "idx_job_claim_lookup")
+  @@index([claimedBy, status], map: "idx_job_worker_claim")
+  @@map("jobs")
+}
+
+model JobExecution {
+  id            Int       @id @default(autoincrement())
+  jobId         Int
+  workerId      Int?
+  attemptNumber Int
+  status        String
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  error         String?
+  log           String?
+  job           Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  worker        Worker?   @relation(fields: [workerId], references: [id])
+
+  @@map("job_executions")
+}
+
+model DeadLetterJob {
+  id      Int      @id @default(autoincrement())
+  jobId   Int      @unique
+  reason  String?
+  movedAt DateTime @default(now())
+  job     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("dead_letter_jobs")
+}
+
+model Worker {
+  id              Int               @id @default(autoincrement())
+  hostname        String?
+  status          String            @default("ALIVE")
+  lastHeartbeatAt DateTime?
+  createdAt       DateTime          @default(now())
+  executions      JobExecution[]
+  jobs            Job[]
+  heartbeats      WorkerHeartbeat[]
+
+  @@map("workers")
+}
+
+model WorkerHeartbeat {
+  id         Int      @id @default(autoincrement())
+  workerId   Int
+  status     String?
+  reportedAt DateTime @default(now())
+  worker     Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@map("worker_heartbeats")
+}
+
+model ScheduledJob {
+  id              Int       @id @default(autoincrement())
+  queueId         Int
+  cronExpr        String
+  nextRunAt       DateTime?
+  payloadTemplate Json?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  queue           Queue     @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@map("scheduled_jobs")
+}

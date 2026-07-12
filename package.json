@@ -1,0 +1,25 @@
+{
+  "name": "queueforge",
+  "version": "1.0.0",
+  "description": "Distributed Job Scheduler backend",
+  "main": "src/api/server.js",
+  "scripts": {
+    "start": "node src/api/server.js",
+    "dev": "nodemon src/api/server.js",
+    "worker": "node src/worker/index.js",
+    "scheduler": "node src/scheduler/ticker.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.16.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "cron-parser": "^5.6.1",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.4",
+    "prisma": "^5.16.1"
+  }
+}
